@@ -194,8 +194,12 @@ describe('website agrees with the API', () => {
     );
     assert.equal(chartUrls.size, n, 'English chart URLs in sitemap.xml');
     const home = (await get('/', { headers: { accept: 'text/html' } })).text;
-    assert.ok(home.includes(`${chartCountLabel(n)} charts`), `home page states "${chartCountLabel(n)} charts"`);
-    for (const stale of [/\b127 charts\b/, /\b120\+ charts\b/]) assert.ok(!stale.test(home), `home page says ${stale}`);
+    const label = `${chartCountLabel(n)} charts`;
+    assert.ok(home.includes(label), `home page states "${label}"`);
+    // Any other catalogue-sized count on the home page is a stale leftover (e.g. the registry
+    // total or last month's "N+"); derived from the live count, so it never needs a manual bump.
+    const stray = [...home.matchAll(/\b(\d{3})(\+?) charts\b/g)].map((m) => m[0]).filter((s) => s !== label);
+    assert.deepEqual([...new Set(stray)], [], `home page states a count other than "${label}"`);
   });
 
   test('the licence, status and changelog pages are published', async () => {
