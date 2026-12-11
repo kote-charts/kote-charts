@@ -1,6 +1,6 @@
 # kotecharts — TypeScript / JavaScript SDK
 
-**Bitcoin On-Chain Analytics API & MCP Server** — 110+ charts, history since 2009, new data every
+**Bitcoin On-Chain Analytics API & MCP Server** — 120+ charts, history since 2009, new data every
 block: MVRV, NUPL, SOPR, exchange flows and whale analytics, computed from our own Bitcoin full node.
 
 ```bash

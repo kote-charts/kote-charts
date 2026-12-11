@@ -8,7 +8,7 @@
 [![CI](https://github.com/kote-charts/kote-charts/actions/workflows/ci.yml/badge.svg)](https://github.com/kote-charts/kote-charts/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/code-MIT-green)](LICENSE)
 
-**110+ charts, history since 2009, new data every block: MVRV, NUPL, SOPR, exchange flows and whale analytics** —
+**120+ charts, history since 2009, new data every block: MVRV, NUPL, SOPR, exchange flows and whale analytics** —
 computed from our own Bitcoin full node, with a public REST API, a keyless MCP server for
 AI agents, and machine-readable methodology for every metric. No charge for non-commercial use
 with attribution; commercial use needs a licence — see [Data, license and attribution](#data-license-and-attribution).
@@ -104,17 +104,43 @@ reports `publishedAt`, `lastT` and `analysedBlockHeight` for every metric; the M
 `get_latest` and `describe_chart` carry the same fields. The latest block and the charts that
 changed with it are shown live on [kotecharts.com](https://kotecharts.com).
 
+## New: cost-basis charts (December 2026)
+
+Where holders bought, and how much of that is being sold — computed from every UTXO since 2009:
+
+| Chart | What it shows |
+|---|---|
+| [URPD](https://kotecharts.com/c/urpd) `urpd` | Live supply by the price each coin last moved at (cost-basis distribution), with realized and STH/LTH realized price |
+| [URPD Heatmap](https://kotecharts.com/c/urpd-heatmap) `urpd-heatmap` | The URPD for every week since 2010 — how cost-basis clusters formed and shifted, BTC price on top |
+| [Sell-side Risk Ratio](https://kotecharts.com/c/sell-side-risk-ratio) `sell-side-risk-ratio` | Realized profit + loss ÷ realized cap, overall and for short- / long-term holders |
+| [True Market Mean](https://kotecharts.com/c/true-market-mean) `true-market-mean` | Cointime cost basis of the actively traded supply, with realized price and liveliness |
+| [AVIV Ratio](https://kotecharts.com/c/aviv-ratio) `aviv-ratio` | Price ÷ True Market Mean, next to MVRV |
+| [Spot ETF cost basis](https://kotecharts.com/c/etf-cost-basis) `etf-cost-basis` | Average entry price of US spot ETFs from their net flows, and ETF MVRV |
+
+```python
+from kotecharts import KoteCharts
+
+kc = KoteCharts()
+aviv = kc.chart("aviv-ratio", start="2024-01-01").to_pandas()[["aviv", "mvrv"]]
+etf = kc.latest("etf-cost-basis")    # {"t": …, "costBasisUsd": …, "etfMvrv": …, …}
+urpd = kc.chart("urpd").raw          # snapshot: bins, exact [price, BTC] points, reference prices
+```
+
+Or ask an agent over MCP: *"Where are the biggest cost-basis clusters below the current price (URPD),
+and is the price above the True Market Mean?"*
+
 ## What's inside
 
 | Category | Examples |
 |---|---|
 | Valuation | MVRV, MVRV Z-Score, NUPL, Puell Multiple, Mayer Multiple, stock-to-flow, power law |
-| Realized metrics | SOPR, aSOPR, STH/LTH SOPR, realized cap & price, realized P&L |
+| Realized metrics | SOPR, aSOPR, STH/LTH SOPR, realized cap & price, realized P&L, Sell-side Risk Ratio |
+| Cost basis | URPD & URPD heatmap, True Market Mean, AVIV, realized price by age |
 | Coin age | HODL waves, coin days destroyed, dormancy, age-band realized cap |
 | Exchange flows & whales | exchange netflow (per venue), reserves, whale ratio, whale accumulation, whale→exchange |
 | Holders & supply | LTH/STH supply, supply in profit, balance cohorts |
 | Network & fees | transactions, active addresses, fees, block interval, UTXO set |
-| Cross-asset & ETFs | spot ETF flows, BTC vs gold / DXY / S&P 500, stablecoin supply ratio |
+| Cross-asset & ETFs | spot ETF flows, spot ETF cost basis & ETF MVRV, BTC vs gold / DXY / S&P 500, stablecoin supply ratio |
 
 The full, always-current list: [`docs/metrics.md`](docs/metrics.md) (generated) or
 `GET /api/v1/metrics`.
