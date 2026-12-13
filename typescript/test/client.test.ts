@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { KoteCharts, KoteChartsError, latestPoint, seriesFields } from '../src/index';
+import type { FreshnessCounts, FreshnessV1, components } from '../src/index';
 
 const KEY = `kote_${'x'.repeat(32)}`;
 const SERIES = {
@@ -60,6 +61,54 @@ describe('KoteCharts', () => {
       mvrvZ: 1.2,
       usd: 71000,
     });
+  });
+
+  it('exposes scoped freshness separately from the returned range and latest row', async () => {
+    const freshness = {
+      schemaVersion: 1,
+      state: 'stale',
+      reason: 'block_lag',
+      cadence: 'block',
+      sourceKind: 'mixed',
+      slice: 'head',
+      exchange: null,
+      lastIncludedBlockHeight: 900100,
+      referenceHeight: 900298,
+      lagBlocks: 198,
+      lastRealPointAt: '2026-12-10T10:00:00Z',
+      publishedAt: '2026-12-10T10:02:00Z',
+      dataVersion: 'sopr-head-v1',
+      checkedAt: '2026-12-12T10:00:00Z',
+      validUntil: '2026-12-12T10:00:45Z',
+    } satisfies FreshnessV1;
+    const payload = {
+      chart: 'sopr',
+      granularity: '5m',
+      series: [{ t: '2026-12-10T08:30:00Z', sopr: 1.01 }],
+      stale: true,
+      freshness,
+      freshnessRevision: 'fr-example-1',
+      rangeLastRealPointAt: '2026-12-10T08:30:00Z',
+    };
+    const { fn } = mockFetch(ok(payload), ok(payload), ok({ ...payload, rangeLastRealPointAt: null, series: [] }));
+    const kc = new KoteCharts({ fetch: fn, apiKey: KEY });
+    const out = await kc.chart('sopr', { granularity: '5m' });
+    expectTypeOf(out.freshness).toEqualTypeOf<FreshnessV1>();
+    expectTypeOf(out.freshnessRevision).toEqualTypeOf<string>();
+    expectTypeOf(out.rangeLastRealPointAt).toEqualTypeOf<string | null>();
+    expectTypeOf<components['schemas']['Status']['charts']['freshnessCounts']>().toEqualTypeOf<FreshnessCounts>();
+    expect(out.freshness).toEqual(freshness);
+    expect(out.freshnessRevision).toBe('fr-example-1');
+    expect(out.rangeLastRealPointAt).toBe('2026-12-10T08:30:00Z');
+    expect(await kc.latest('sopr')).toEqual(payload.series[0]);
+    expect((await kc.chart('sopr')).rangeLastRealPointAt).toBeNull();
+  });
+
+  it('exposes the metric revision on the keyless descriptor response', async () => {
+    const { fn } = mockFetch(ok({ id: 'sopr', freshnessRevision: 'fr-example-1' }));
+    const out = await new KoteCharts({ fetch: fn, apiKey: '' }).metric('sopr');
+    expectTypeOf(out.freshnessRevision).toEqualTypeOf<string>();
+    expect(out.freshnessRevision).toBe('fr-example-1');
   });
 
   it('keyed calls without a key fail before any request', async () => {

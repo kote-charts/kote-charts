@@ -15,7 +15,7 @@ from ._errors import (
     RateLimitError,
     ServiceUnavailableError,
 )
-from ._models import ChartData
+from ._models import ChartData, FreshnessV1
 from ._version import __version__
 
 __all__ = [
@@ -24,6 +24,7 @@ __all__ = [
     "AuthenticationError",
     "BadRequestError",
     "ChartData",
+    "FreshnessV1",
     "KoteCharts",
     "KoteChartsError",
     "NotFoundError",

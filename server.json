@@ -3,7 +3,7 @@
   "name": "com.kotecharts/charts",
   "title": "Kote Charts — Bitcoin on-chain analytics",
   "description": "Bitcoin on-chain analytics API & MCP server, new data every block: MVRV, SOPR, exchange/whale flows",
-  "version": "1.2.2",
+  "version": "1.3.0",
   "websiteUrl": "https://kotecharts.com/mcp",
   "repository": {
     "url": "https://github.com/kote-charts/kote-charts",

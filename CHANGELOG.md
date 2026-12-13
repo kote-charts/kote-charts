@@ -4,6 +4,16 @@ SDK, MCP-bridge and registry releases. Every public change to the service itself
 data corrections, methodology, incidents — is listed at https://kotecharts.com/changelog
 (Atom: https://kotecharts.com/changelog/feed.xml).
 
+## Unreleased — Freshness v1
+
+- The public status contract checks all four freshness buckets and keeps the legacy counters:
+  `fresh` means confirmed fresh, and legacy `stale` includes delayed, stale, and unknown charts.
+- The TypeScript SDK exposes OpenAPI `FreshnessV1` and `FreshnessCounts` types. The Python SDK
+  adds read-only `ChartData.freshness`, `freshness_revision`, and `range_last_real_point_at`
+  accessors without changing `.raw` or how `latest` selects the newest closed row.
+- [REST reference](docs/rest-api.md): scoped freshness, snapshot revisions and fixed examples.
+  The MCP Registry manifest tracks backend server version 1.3.0; the stdio bridge is unchanged.
+
 ## 2026-11-26 — spreadsheets, notebooks, one credit line for apps
 
 - New [Google Sheets template](examples/google-sheets/) (Apps Script): `=KOTE_LATEST`,

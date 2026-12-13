@@ -69,7 +69,20 @@ describe('health and status (no key)', () => {
     const s = status.data;
     assert.notEqual(s.overall, 'outage', `service reports an outage: ${JSON.stringify(s.components)}`);
     assert.ok(s.charts.public > 0, 'public chart count');
-    assert.ok(s.charts.fresh + s.charts.stale === s.charts.public, 'fresh + stale = public');
+    assert.ok(s.charts.fresh + s.charts.stale === s.charts.public, 'legacy fresh + stale = public');
+  });
+
+  test('GET /api/v1/status partitions public charts by Freshness v1 state', () => {
+    const charts = status.data.charts;
+    const counts = charts.freshnessCounts;
+    assert.deepEqual(Object.keys(counts).sort(), ['delayed', 'fresh', 'stale', 'unknown']);
+    for (const [state, count] of Object.entries(counts)) {
+      assert.ok(Number.isInteger(count) && count >= 0, `${state}: expected nonnegative integer`);
+    }
+    const { fresh, delayed, stale, unknown } = counts;
+    assert.equal(fresh + delayed + stale + unknown, charts.public, 'four v1 buckets = public');
+    assert.equal(charts.fresh, fresh, 'legacy fresh = confirmed fresh');
+    assert.equal(charts.stale, delayed + stale + unknown, 'legacy stale = not confirmed fresh');
   });
 
   // The realized/UTXO processing run completes once a day: allow a day plus slack.

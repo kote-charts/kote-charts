@@ -11,6 +11,8 @@ type Schemas = components['schemas'];
 export type Granularity = Schemas['Granularity'];
 export type ChartCatalog = Schemas['ChartCatalog'];
 export type ChartIndexEntry = Schemas['ChartIndexEntry'];
+export type FreshnessV1 = Schemas['FreshnessV1'];
+export type FreshnessCounts = Schemas['FreshnessCounts'];
 /**
  * One time-series row: `t` (UTC day or timestamp) plus one numeric field per
  * series — units per chart from metric(id).fields. (Declared here because a
@@ -22,7 +24,10 @@ export interface SeriesPoint {
   partial?: boolean;
   [field: string]: number | string | boolean | null | undefined;
 }
-export type ChartPayload = Omit<Schemas['ChartPayload'], 'series'> & { series?: SeriesPoint[] };
+type ChartPayloadSchema = Schemas['ChartPayload'];
+// Omit retains the permissive legacy shape but loses named types to the string index.
+export type ChartPayload = Omit<ChartPayloadSchema, 'series'> &
+  Pick<ChartPayloadSchema, 'freshness' | 'freshnessRevision' | 'rangeLastRealPointAt'> & { series?: SeriesPoint[] };
 export type Usage = Schemas['Usage'];
 export type Metric = Schemas['Metric'];
 export type MetricField = Schemas['MetricField'];
@@ -139,8 +144,8 @@ export class KoteCharts {
   }
 
   /** Methodology of one chart: formula, fields with units, sources, limitations, freshness. */
-  metric(id: string): Promise<Metric> {
-    return this.get<Metric>(`/api/v1/metrics/${encodeURIComponent(id)}`, false);
+  metric(id: string): Promise<Schemas['MetricEnvelope']['data']> {
+    return this.get<Schemas['MetricEnvelope']['data']>(`/api/v1/metrics/${encodeURIComponent(id)}`, false);
   }
 
   // ------------------------------------------------------------------ keyed

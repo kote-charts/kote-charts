@@ -2,7 +2,7 @@
 
 # REST API reference
 
-Bitcoin On-Chain Analytics API & MCP Server — 120+ charts, history since 2009, new data every block: MVRV, NUPL, SOPR, exchange flows and whale analytics. Computed from our own Bitcoin full node: flow and spending metrics are republished after every Bitcoin block as 5-minute buckets (granularity=5m, last 30 days), network-activity charts every 30 minutes, daily values once the UTC day is closed. Authenticate with an API key (no charge) — header X-API-Key: kote_… or Authorization: Bearer kote_… (create one at https://kotecharts.com/account); limit 3 requests per second per key — every response carries X-RateLimit-Limit / X-RateLimit-Remaining, a 429 adds Retry-After. Every response uses the envelope {"success":true,"data":{...}} or {"success":false,"error":{"code","message"}}. AI agents can also use the MCP server at https://kotecharts.com/api/v1/mcp (no key required) — see https://kotecharts.com/mcp. Live service status: GET https://kotecharts.com/api/v1/status (no key) and https://kotecharts.com/status. Licence: Non-commercial use only, with attribution: cite "Kote Charts" and link the chart page https://kotecharts.com/c/{id}; apps, bots and dashboards may instead show one visible credit "Data: Kote Charts — kotecharts.com". Commercial use requires prior written permission — https://kotecharts.com/license. Every response carries Link: <https://kotecharts.com/license>; rel="license". Educational only — never financial advice.
+Bitcoin On-Chain Analytics API & MCP Server — history since 2009, new data every block: MVRV, NUPL, SOPR, exchange flows and whale analytics. Computed from our own Bitcoin full node: flow and spending metrics are republished after every Bitcoin block as 5-minute buckets (granularity=5m, last 30 days), network-activity charts every 30 minutes, daily values once the UTC day is closed. Authenticate with an API key (no charge) — header X-API-Key: kote_… or Authorization: Bearer kote_… (create one at https://kotecharts.com/account); limit 3 requests per second per key — every response carries X-RateLimit-Limit / X-RateLimit-Remaining, a 429 adds Retry-After. Every response uses the envelope {"success":true,"data":{...}} or {"success":false,"error":{"code","message"}}. AI agents can also use the MCP server at https://kotecharts.com/api/v1/mcp (no key required) — see https://kotecharts.com/mcp. Live service status: GET https://kotecharts.com/api/v1/status (no key) and https://kotecharts.com/status. Licence: Non-commercial use only, with attribution: cite "Kote Charts" and link the chart page https://kotecharts.com/c/{id}; apps, bots and dashboards may instead show one visible credit "Data: Kote Charts — kotecharts.com". Commercial use requires prior written permission — https://kotecharts.com/license. Every response carries Link: <https://kotecharts.com/license>; rel="license". Educational only — never financial advice.
 
 OpenAPI 3 document: [`https://kotecharts.com/api/v1/openapi.json`](https://kotecharts.com/api/v1/openapi.json) · human docs: https://kotecharts.com/docs
 
@@ -27,6 +27,63 @@ OpenAPI 3 document: [`https://kotecharts.com/api/v1/openapi.json`](https://kotec
 | `includePartial` | Append the still-open current UTC day. Applies only to granularity=day. |
 | `limit` | Page size for ranked-list charts (`items`) only; time series are never paginated. |
 | `offset` | Offset into ranked-list charts (`items`) only. |
+
+## Freshness v1
+
+`freshness` describes the effective slice (`head`, `closedDay`, `snapshot`) and exchange scope, not the age of the last row in the response. Read `freshness.state`: `fresh`, `delayed`, `stale`, or `unknown` (not enough evidence to confirm freshness). Neither `asOf` nor legacy `stale: false` is proof of freshness.
+
+`freshnessRevision` is an opaque serving snapshot ID. Compare metadata across responses only at the same revision and scope. `dataVersion` identifies the scoped input view. `checkedAt` is when the snapshot was evaluated; `validUntil` is its exclusive expiry. `publishedAt` is not the time of the last real point.
+
+`GET /api/v1/status` counts each public chart once in `charts.freshnessCounts`. The legacy counters remain: `charts.fresh` equals the `fresh` bucket; `charts.stale` includes `delayed + stale + unknown`. Component health and pipeline progress do not confirm chart freshness.
+
+Illustrative subset of status `data`:
+
+```json
+{
+  "freshnessRevision": "fr-example-1",
+  "charts": {
+    "public": 4,
+    "fresh": 1,
+    "stale": 3,
+    "freshnessCounts": {
+      "fresh": 1,
+      "delayed": 1,
+      "stale": 1,
+      "unknown": 1
+    }
+  }
+}
+```
+
+The chart catalog and metric descriptors expose a summary and `freshnessSlices`. A chart payload’s nullable `rangeLastRealPointAt` is the latest real data time in the returned range and can be older than `freshness.lastRealPointAt`. MCP `get_chart` and `get_latest` expose the same scoped fields; `latest` is still the legacy row, not necessarily a real or fresh point.
+
+Illustrative subset of historical `getChart` `data` (fixed timestamps, not a live check):
+
+```json
+{
+  "chart": "sopr",
+  "granularity": "5m",
+  "rangeLastRealPointAt": "2026-12-10T08:30:00Z",
+  "freshnessRevision": "fr-example-1",
+  "freshness": {
+    "schemaVersion": 1,
+    "state": "stale",
+    "reason": "block_lag",
+    "cadence": "block",
+    "sourceKind": "mixed",
+    "slice": "head",
+    "exchange": null,
+    "lastIncludedBlockHeight": 900100,
+    "referenceHeight": 900298,
+    "lagBlocks": 198,
+    "lastRealPointAt": "2026-12-10T10:00:00Z",
+    "publishedAt": "2026-12-10T10:02:00Z",
+    "dataVersion": "sopr-head-v1",
+    "checkedAt": "2026-12-12T10:00:00Z",
+    "validUntil": "2026-12-12T10:00:45Z"
+  }
+}
+```
 
 ## Errors
 

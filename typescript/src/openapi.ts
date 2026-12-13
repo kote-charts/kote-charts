@@ -90,7 +90,7 @@ export interface paths {
         };
         /**
          * Service status and data freshness (no key)
-         * @description Overall level (operational | degraded | outage), per-component status (api, database, mcp, dataPipeline with the analysed block height and its age, replication = delivery from the processing database), public chart counts with the list of stale charts, the data window and interface versions. Only api/database can make the service an outage; late data degrades it. Cached for 30 seconds.
+         * @description Overall level (operational | degraded | outage), per-component status (api, database, mcp, dataPipeline with the analysed block height and its age, replication = delivery from the processing database), four freshness counters and a list of non-fresh charts, the data window and interface versions. Only api/database can make the service an outage; late data degrades it. The HTTP response is not stored; the server coalesces short-lived status snapshots.
          */
         get: operations["getStatus"];
         put?: never;
@@ -110,7 +110,7 @@ export interface paths {
         };
         /**
          * Machine-readable methodology for every public chart (no key)
-         * @description One entry per public chart: formula, payload fields with units, input categories (ids into `sources`), update cadence, known limitations, explainer text and live freshness (lastT, publishedAt, analysed block height). `sources` and `units` are the shared dictionaries. No API key required; cached for 5 minutes.
+         * @description One entry per public chart: formula, payload fields with units, input categories (ids into `sources`), update cadence, known limitations, explainer text and scoped FreshnessV1. `sources` and `units` are the shared dictionaries. No API key required.
          */
         get: operations["listMetrics"];
         put?: never;
@@ -178,6 +178,8 @@ export interface components {
             maxBlockHeight?: number;
         };
         ChartIndexEntry: {
+            freshness: components["schemas"]["FreshnessV1"];
+            freshnessSlices: components["schemas"]["FreshnessV1"][];
             /**
              * @description Chart id; the human page is https://kotecharts.com/c/{chart_id}.
              * @example mvrv-z-score
@@ -197,6 +199,8 @@ export interface components {
             available_granularities: components["schemas"]["Granularity"][];
         };
         ChartCatalog: {
+            /** @description Opaque serving freshness revision. Compare metadata only within the same revision and scope. */
+            freshnessRevision: string;
             dataWindow: components["schemas"]["DataWindow"];
             charts: components["schemas"]["ChartIndexEntry"][];
             rateLimit: {
@@ -227,7 +231,17 @@ export interface components {
         ChartPayload: {
             /** @example mvrv-z-score */
             chart: string;
-            /** @description Freshness stamp of the payload. */
+            freshness: components["schemas"]["FreshnessV1"];
+            /** @description Opaque serving freshness revision. Compare metadata only within the same revision and scope. */
+            freshnessRevision: string;
+            /** Format: date-time */
+            rangeLastRealPointAt: string | null;
+            /**
+             * @deprecated
+             * @description True unless the exact scope is confirmed fresh.
+             */
+            stale?: boolean;
+            /** @description Legacy payload timestamp; not a freshness proof. */
             asOf?: string;
             granularity?: components["schemas"]["Granularity"];
             sourceGranularity?: components["schemas"]["Granularity"];
@@ -293,6 +307,8 @@ export interface components {
         Metric: {
             /** @example mvrv-z-score */
             id: string;
+            freshness: components["schemas"]["FreshnessV1"];
+            freshnessSlices: components["schemas"]["FreshnessV1"][];
             title: string;
             blurb?: string;
             category?: string;
@@ -342,6 +358,8 @@ export interface components {
             [key: string]: unknown;
         };
         MetricCatalog: {
+            /** @description Opaque serving freshness revision. Compare metadata only within the same revision and scope. */
+            freshnessRevision: string;
             /** @example 1 */
             schemaVersion: number;
             /** Format: date-time */
@@ -374,6 +392,39 @@ export interface components {
          * @enum {string}
          */
         StatusLevel: "operational" | "degraded" | "outage";
+        FreshnessV1: {
+            /** @enum {integer} */
+            schemaVersion: 1;
+            /** @enum {string} */
+            state: "fresh" | "delayed" | "stale" | "unknown";
+            /** @enum {string} */
+            reason: "on_schedule" | "block_lag" | "window_overdue" | "dependency_overdue" | "evidence_missing" | "confirmation_lost" | "version_mismatch" | "slice_unavailable" | "calendar_unverified";
+            /** @enum {string} */
+            cadence: "block" | "30m" | "daily";
+            /** @enum {string|null} */
+            sourceKind: "chain" | "external" | "mixed" | null;
+            /** @enum {string} */
+            slice: "head" | "closedDay" | "snapshot";
+            exchange: string | null;
+            lastIncludedBlockHeight: number | null;
+            referenceHeight: number | null;
+            lagBlocks: number | null;
+            /** Format: date-time */
+            lastRealPointAt: string | null;
+            /** Format: date-time */
+            publishedAt: string | null;
+            dataVersion: string | null;
+            /** Format: date-time */
+            checkedAt: string;
+            /** Format: date-time */
+            validUntil: string;
+        };
+        FreshnessCounts: {
+            fresh: number;
+            delayed: number;
+            stale: number;
+            unknown: number;
+        };
         /** @description api / database / mcp; dataPipeline = on-chain processing (analysedBlockHeight, processedAt, ageMinutes) and public chart freshness; replication = delivery from the processing database to the serving one (lastReceivedAt, ageMinutes) — present only where it applies. */
         StatusComponent: {
             /** @enum {string} */
@@ -388,6 +439,8 @@ export interface components {
             ageMinutes?: number | null;
         };
         Status: {
+            /** @description Opaque serving freshness revision. Compare metadata only within the same revision and scope. */
+            freshnessRevision: string;
             /** Format: date-time */
             generatedAt: string;
             overall: components["schemas"]["StatusLevel"];
@@ -397,13 +450,19 @@ export interface components {
                 public: number;
                 categories: number;
                 fresh: number;
+                /**
+                 * @deprecated
+                 * @description Legacy total: delayed + stale + unknown.
+                 */
                 stale: number;
-                /** @description Charts behind their update cadence (at most 25 listed). */
+                freshnessCounts: components["schemas"]["FreshnessCounts"];
+                /** @description Charts not confirmed fresh (at most 25 listed). */
                 staleCharts: {
                     id: string;
                     lastT?: string | null;
                     /** Format: date-time */
                     publishedAt?: string | null;
+                    freshness: components["schemas"]["FreshnessV1"];
                 }[];
             };
             dataWindow?: {
@@ -452,7 +511,10 @@ export interface components {
         MetricEnvelope: {
             /** @enum {boolean} */
             success: true;
-            data: components["schemas"]["Metric"];
+            data: components["schemas"]["Metric"] & {
+                /** @description Opaque serving freshness revision. Compare metadata only within the same revision and scope. */
+                freshnessRevision: string;
+            };
         };
         MetricCatalogEnvelope: {
             /** @enum {boolean} */

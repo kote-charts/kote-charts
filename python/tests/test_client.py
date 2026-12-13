@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 from datetime import datetime, timezone
-from typing import Callable, List
+from typing import Any, Callable, Dict, List
 
 import httpx
 import pytest
@@ -14,6 +14,7 @@ import kotecharts
 from kotecharts import (
     AsyncKoteCharts,
     AuthenticationError,
+    FreshnessV1,
     KoteCharts,
     KoteChartsError,
     NotFoundError,
@@ -83,6 +84,74 @@ def test_chart_sends_bearer_key_and_query_params() -> None:
     assert data.fields == ["mvrvZ", "usd"]
     # latest skips the still-open partial day
     assert data.latest == {"t": "2026-11-15", "mvrvZ": 1.2, "usd": 71000.0}
+
+
+FRESHNESS: FreshnessV1 = {
+    "schemaVersion": 1,
+    "state": "stale",
+    "reason": "block_lag",
+    "cadence": "block",
+    "sourceKind": "mixed",
+    "slice": "head",
+    "exchange": None,
+    "lastIncludedBlockHeight": 900100,
+    "referenceHeight": 900298,
+    "lagBlocks": 198,
+    "lastRealPointAt": "2026-12-10T10:00:00Z",
+    "publishedAt": "2026-12-10T10:02:00Z",
+    "dataVersion": "sopr-head-v1",
+    "checkedAt": "2026-12-12T10:00:00Z",
+    "validUntil": "2026-12-12T10:00:45Z",
+}
+HISTORICAL: Dict[str, Any] = {
+    "chart": "sopr",
+    "granularity": "5m",
+    "series": [{"t": "2026-12-10T08:30:00Z", "sopr": 1.01}],
+    "stale": True,
+    "freshness": FRESHNESS,
+    "freshnessRevision": "fr-example-1",
+    "rangeLastRealPointAt": "2026-12-10T08:30:00Z",
+}
+
+
+def test_chart_exposes_read_only_freshness_without_changing_raw_or_latest() -> None:
+    with client(lambda req: ok(HISTORICAL)) as kc:
+        data = kc.chart("sopr", granularity="5m")
+        assert data.freshness == FRESHNESS
+        assert data.freshness_revision == "fr-example-1"
+        assert data.range_last_real_point_at == "2026-12-10T08:30:00Z"
+        for name in ("freshness", "freshness_revision", "range_last_real_point_at"):
+            with pytest.raises(AttributeError):
+                setattr(data, name, None)
+        # A caller editing the returned view must not change .raw.
+        freshness = data.freshness
+        assert freshness is not None
+        freshness["state"] = "unknown"
+        assert data.raw == HISTORICAL
+        assert kc.latest("sopr") == HISTORICAL["series"][0]
+
+
+def test_async_chart_preserves_null_range_and_legacy_payloads() -> None:
+    empty = {**HISTORICAL, "series": [], "rangeLastRealPointAt": None}
+    responses = iter((empty, SERIES, SERIES))
+
+    async def run() -> None:
+        async with AsyncKoteCharts(
+            api_key=KEY, http_client=httpx.AsyncClient(transport=httpx.MockTransport(lambda req: ok(next(responses))))
+        ) as kc:
+            data = await kc.chart("sopr")
+            assert data.freshness == FRESHNESS
+            assert data.freshness_revision == "fr-example-1"
+            assert data.range_last_real_point_at is None
+            assert data.raw == empty
+            legacy = await kc.chart("mvrv-z-score")
+            assert legacy.freshness is None
+            assert legacy.freshness_revision is None
+            assert legacy.range_last_real_point_at is None
+            assert legacy.raw == SERIES
+            assert await kc.latest("mvrv-z-score") == SERIES["series"][1]
+
+    asyncio.run(run())
 
 
 def test_keyed_call_without_a_key_fails_before_any_request(monkeypatch: pytest.MonkeyPatch) -> None:
