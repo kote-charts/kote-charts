@@ -90,7 +90,7 @@ export interface paths {
         };
         /**
          * Service status and data freshness (no key)
-         * @description Overall level (operational | degraded | outage), per-component status (api, database, mcp, dataPipeline with the analysed block height and its age, replication = delivery from the processing database), four freshness counters and a list of non-fresh charts, the data window and interface versions. Only api/database can make the service an outage; late data degrades it. Only confirmed, unexpired snapshots can be revalidated with an ETag. Unconfirmed responses are not stored.
+         * @description Overall level (operational | degraded | outage), per-component status (api, database, mcp, dataPipeline with the analysed block height and its age, replication = delivery from the processing database), four evidence-backed freshness counters (freshnessCounts), deprecated compatibility counters fresh/stale with their pre-v1 meaning (v1 delayed/stale, plus unknown charts whose last catalog date fails the legacy schedule; not proof of freshness), up to 25 charts of that legacy total with their v1 freshness, the data window and interface versions. dataPipeline is an operational heuristic. Only api/database can make the service an outage; late data degrades it. Only confirmed, unexpired snapshots can be revalidated with an ETag. Unconfirmed responses are not stored.
          */
         get: operations["getStatus"];
         put?: never;

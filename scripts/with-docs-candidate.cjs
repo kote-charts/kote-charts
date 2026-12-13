@@ -12,7 +12,7 @@ const { createRequire } = require('node:module');
 const { join, resolve } = require('node:path');
 
 const BASELINE = '06054b40901c3454d752cf15b145d78bc6dcae6a';
-const OPENAPI_HASH = '19c3fd18558aec1ee7e158036a51706df7e1459b1a4dd8e95e8e31c037d18575';
+const OPENAPI_HASH = 'ad9b3c7866bff4875296e39cf27568008f6d7bef2c20cc5341c27b83166529bb';
 const root = resolve(__dirname, '..');
 
 async function main() {

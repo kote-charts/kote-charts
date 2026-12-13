@@ -28,7 +28,7 @@ shared services (for example with the loopback-only macOS sandbox below).
 
 ```bash
 set -euo pipefail
-api_sha=5b7a601f620ce8ce471cde43d877931a75f160b3
+api_sha=7fe00922440bb6af8cb2996cd2b524f4c6491aad
 mkdir -p "$DOCS_SCRATCH/api" "$DOCS_SCRATCH/home" "$DOCS_SCRATCH/tmp"
 git --no-replace-objects -C "$API_GIT" archive -o "$DOCS_SCRATCH/api.tar" "$api_sha" \
   src scripts/lib package.json package-lock.json tsconfig.json prisma
@@ -54,7 +54,7 @@ loopback node --test scripts/sync-docs.test.mjs
 loopback node contract/fixtures/run.mjs "$OPENAPI_ARTIFACT" node --test contract/public-api.test.mjs
 ```
 
-The harness verifies OpenAPI SHA-256 `19c3fd18558aec1ee7e158036a51706df7e1459b1a4dd8e95e8e31c037d18575`.
+The harness verifies OpenAPI SHA-256 `ad9b3c7866bff4875296e39cf27568008f6d7bef2c20cc5341c27b83166529bb`.
 For membership only, it supplies the 121 public IDs from `docs/metrics.md` at
 `06054b40901c3454d752cf15b145d78bc6dcae6a`. The pinned backend's catalog and publication gates must
 accept every ID. The real MCP controller/SDK handles `initialize`, `tools/list`, `resources/list`,
