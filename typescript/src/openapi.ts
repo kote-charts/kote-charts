@@ -13,7 +13,7 @@ export interface paths {
         };
         /**
          * Chart catalog: data window + per-chart published-version index
-         * @description Every published chart id with its published_at timestamp, last data day (last_t) and available granularities, plus the overall data window (minDate/maxDate, block heights) and your rate limit. Chart ids match the page URLs https://kotecharts.com/c/{id}; metric methodology lives on those pages and in the MCP describe_chart tool.
+         * @description Every published, visible public chart id with its published_at timestamp, last data day (last_t) and available granularities, plus the overall data window (minDate/maxDate, block heights) and your rate limit. Chart ids match the page URLs https://kotecharts.com/c/{id}; metric methodology lives on those pages and in the MCP describe_chart tool.
          */
         get: operations["listCharts"];
         put?: never;
@@ -90,7 +90,7 @@ export interface paths {
         };
         /**
          * Service status and data freshness (no key)
-         * @description Overall level (operational | degraded | outage), per-component status (api, database, mcp, dataPipeline with the analysed block height and its age, replication = delivery from the processing database), four freshness counters and a list of non-fresh charts, the data window and interface versions. Only api/database can make the service an outage; late data degrades it. The HTTP response is not stored; the server coalesces short-lived status snapshots.
+         * @description Overall level (operational | degraded | outage), per-component status (api, database, mcp, dataPipeline with the analysed block height and its age, replication = delivery from the processing database), four freshness counters and a list of non-fresh charts, the data window and interface versions. Only api/database can make the service an outage; late data degrades it. Only confirmed, unexpired snapshots can be revalidated with an ETag. Unconfirmed responses are not stored.
          */
         get: operations["getStatus"];
         put?: never;
@@ -787,6 +787,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["StatusEnvelope"];
                 };
+            };
+            /** @description Exact ETag match for a confirmed, unexpired status snapshot. */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

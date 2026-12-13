@@ -16,6 +16,16 @@ OpenAPI 3 document: [`https://kotecharts.com/api/v1/openapi.json`](https://kotec
 | GET | `/api/v1/public/usage` | `getUsage` | API key | Self-service usage: today's counters + the limit |
 | GET | `/api/v1/status` | `getStatus` | none | Service status and data freshness (no key) |
 
+## Chart catalog
+
+Every published, visible public chart id with its published_at timestamp, last data day (last_t) and available granularities, plus the overall data window (minDate/maxDate, block heights) and your rate limit. Chart ids match the page URLs https://kotecharts.com/c/{id}; metric methodology lives on those pages and in the MCP describe_chart tool.
+
+## Status and conditional requests
+
+Overall level (operational \| degraded \| outage), per-component status (api, database, mcp, dataPipeline with the analysed block height and its age, replication = delivery from the processing database), four freshness counters and a list of non-fresh charts, the data window and interface versions. Only api/database can make the service an outage; late data degrades it. Only confirmed, unexpired snapshots can be revalidated with an ETag. Unconfirmed responses are not stored.
+
+**304 Not Modified:** Exact ETag match for a confirmed, unexpired status snapshot.
+
 ## Query parameters of `getChart`
 
 | Name | Description |
@@ -56,6 +66,10 @@ Illustrative subset of status `data`:
 ```
 
 The chart catalog and metric descriptors expose a summary and `freshnessSlices`. A chart payload’s nullable `rangeLastRealPointAt` is the latest real data time in the returned range and can be older than `freshness.lastRealPointAt`. MCP `get_chart` and `get_latest` expose the same scoped fields; `latest` is still the legacy row, not necessarily a real or fresh point.
+
+In MCP `get_latest`, `asOf.lastT`, `asOf.publishedAt`, `asOf.analysedBlockHeight`, and `asOf.processedAt` are nullable legacy context. They are separate from `freshness` and do not establish it.
+
+MCP `get_chart` accepts an integer `maxPoints` from 2 to 2000 (default 500). At `maxPoints: 2`, a proven real row can replace a synthetic last row so that `rangeLastRealPointAt` still refers to a returned point.
 
 Illustrative subset of historical `getChart` `data` (fixed timestamps, not a live check):
 

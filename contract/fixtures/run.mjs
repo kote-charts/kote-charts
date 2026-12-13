@@ -53,7 +53,18 @@ const status = {
   },
   versions: { api: apiVersion, mcp: version, startedAt: at },
 };
-const toolNames = ['describe_chart', 'get_chart', 'get_latest', 'list_charts'];
+const tools = [
+  { name: 'describe_chart' },
+  {
+    name: 'get_chart',
+    inputSchema: {
+      type: 'object', required: ['id'],
+      properties: { id: { type: 'string' }, maxPoints: { type: 'integer', minimum: 2, maximum: 2000 } },
+    },
+  },
+  { name: 'get_latest' },
+  { name: 'list_charts' },
+];
 let remaining = 60;
 const server = createServer(async (req, res) => {
   const reply = (code, body = '', type = 'application/json', extra = {}) =>
@@ -70,7 +81,7 @@ const server = createServer(async (req, res) => {
       if (method === 'initialize') {
         result = { serverInfo: { name: 'kotecharts', version }, instructions: 'Non-commercial use only.' };
       } else if (method === 'tools/list') {
-        result = { tools: toolNames.map((name) => ({ name })) };
+        result = { tools };
       } else if (method === 'tools/call') {
         let output;
         if (params.name === 'list_charts') {
@@ -78,11 +89,21 @@ const server = createServer(async (req, res) => {
         } else if (params.name === 'get_latest') {
           const metric = metrics.find((m) => m.id === params.arguments.id);
           if (!metric) return reply(404);
-          // Only the pre-existing age smoke probe is relative to the run date.
-          output = { asOf: { lastT: new Date().toISOString().slice(0, 10) }, cite: metric.cite, license };
+          // A recent display row can coexist with delayed freshness (nupl).
+          const lastT = new Date().toISOString().slice(0, 10);
+          output = {
+            id: metric.id,
+            latest: { t: lastT, value: 1 },
+            asOf: { lastT, publishedAt: at, analysedBlockHeight: 900298, processedAt: at },
+            freshness: metric.freshness,
+            freshnessRevision: revision,
+            rangeLastRealPointAt: null,
+            cite: metric.cite,
+            license,
+          };
         } else return reply(404);
         remaining -= 1;
-        result = { content: [{ type: 'text', text: JSON.stringify(output) }] };
+        result = { content: [{ type: 'text', text: JSON.stringify(output) }], structuredContent: output };
       } else return reply(404);
       return json({ jsonrpc: '2.0', id, result }, 200, {
         'x-ratelimit-limit': '60', 'x-ratelimit-remaining': String(remaining),

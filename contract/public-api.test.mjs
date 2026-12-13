@@ -160,12 +160,37 @@ describe('MCP server (keyless)', () => {
     assert.deepEqual(names, ['describe_chart', 'get_chart', 'get_latest', 'list_charts']);
   });
 
-  test('get_latest is fresh and carries the citation and the licence', async () => {
+  test('get_chart discovery accepts a two-point cap', async () => {
+    const r = await mcp('tools/list');
+    const chart = r.json.result.tools.find((tool) => tool.name === 'get_chart');
+    assert.equal(chart?.inputSchema?.properties?.maxPoints?.minimum, 2);
+  });
+
+  test('get_latest reports a recent legacy asOf.lastT and carries the citation and the licence', async () => {
     const out = toolJson(await mcp('tools/call', { name: 'get_latest', arguments: { id: 'mvrv-z-score' } }));
     assert.match(out.cite, /^Kote Charts — /);
     assert.equal(out.license, LICENSE_URL);
     const last = Date.parse(`${out.asOf?.lastT}T00:00:00Z`);
-    assert.ok(Date.now() - last < 3 * DAY_MS, `mvrv-z-score last data day ${out.asOf?.lastT}`);
+    const age = Date.now() - last;
+    assert.ok(age >= 0 && age < 3 * DAY_MS, `mvrv-z-score last data day ${out.asOf?.lastT}`);
+  });
+
+  test('get_latest retains nullable legacy asOf context', async () => {
+    const out = toolJson(await mcp('tools/call', { name: 'get_latest', arguments: { id: 'nupl' } }));
+    const { publishedAt, analysedBlockHeight, processedAt } = out.asOf;
+    for (const [field, value] of Object.entries({ publishedAt, processedAt })) {
+      assert.ok(value === null || (typeof value === 'string' && Number.isFinite(Date.parse(value))), field);
+    }
+    assert.ok(analysedBlockHeight === null || Number.isInteger(analysedBlockHeight), 'analysedBlockHeight');
+  });
+
+  test('get_latest exposes a Freshness v1 state independently of the legacy row date', async () => {
+    const out = toolJson(await mcp('tools/call', { name: 'get_latest', arguments: { id: 'nupl' } }));
+    assert.ok(['fresh', 'delayed', 'stale', 'unknown'].includes(out.freshness?.state),
+      `expected a Freshness v1 state, got ${JSON.stringify(out.freshness?.state)}`);
+    assertValid('FreshnessV1', out.freshness);
+    assert.ok(typeof out.freshnessRevision === 'string' && out.freshnessRevision.length > 0);
+    assert.ok(out.rangeLastRealPointAt === null || typeof out.rangeLastRealPointAt === 'string');
   });
 
   test('ONE public chart count: MCP list_charts = /api/v1/metrics = /api/v1/status', async () => {

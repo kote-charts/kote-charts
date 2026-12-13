@@ -108,6 +108,13 @@ HISTORICAL: Dict[str, Any] = {
     "granularity": "5m",
     "series": [{"t": "2026-12-10T08:30:00Z", "sopr": 1.01}],
     "stale": True,
+    # Extra wire context must not affect the REST freshness and latest-row accessors.
+    "asOf": {
+        "lastT": "2026-12-10",
+        "publishedAt": "2026-12-12T09:59:00Z",
+        "analysedBlockHeight": 900298,
+        "processedAt": "2026-12-12T09:58:00Z",
+    },
     "freshness": FRESHNESS,
     "freshnessRevision": "fr-example-1",
     "rangeLastRealPointAt": "2026-12-10T08:30:00Z",

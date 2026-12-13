@@ -168,6 +168,14 @@ for (const [path, item] of Object.entries(oa.paths).sort()) {
     rest.push(`| ${method.toUpperCase()} | \`${path}\` | \`${op.operationId}\` | ${auth} | ${md(op.summary)} |`);
   }
 }
+const listOp = oa.paths['/api/v1/public/charts']?.get;
+if (listOp?.description) rest.push('', '## Chart catalog', '', md(listOp.description));
+const statusOp = oa.paths['/api/v1/status']?.get;
+if (statusOp?.description) {
+  rest.push('', '## Status and conditional requests', '', md(statusOp.description));
+  const notModified = statusOp.responses?.['304'];
+  if (notModified?.description) rest.push('', `**304 Not Modified:** ${md(notModified.description)}`);
+}
 const chartOp = oa.paths['/api/v1/public/charts/{id}']?.get;
 if (chartOp?.parameters) {
   rest.push('', '## Query parameters of `getChart`', '', '| Name | Description |', '|---|---|');
@@ -193,6 +201,10 @@ rest.push(
   '```',
   '',
   'The chart catalog and metric descriptors expose a summary and `freshnessSlices`. A chart payload’s nullable `rangeLastRealPointAt` is the latest real data time in the returned range and can be older than `freshness.lastRealPointAt`. MCP `get_chart` and `get_latest` expose the same scoped fields; `latest` is still the legacy row, not necessarily a real or fresh point.',
+  '',
+  'In MCP `get_latest`, `asOf.lastT`, `asOf.publishedAt`, `asOf.analysedBlockHeight`, and `asOf.processedAt` are nullable legacy context. They are separate from `freshness` and do not establish it.',
+  '',
+  'MCP `get_chart` accepts an integer `maxPoints` from 2 to 2000 (default 500). At `maxPoints: 2`, a proven real row can replace a synthetic last row so that `rangeLastRealPointAt` still refers to a returned point.',
   '',
   'Illustrative subset of historical `getChart` `data` (fixed timestamps, not a live check):',
   '',
