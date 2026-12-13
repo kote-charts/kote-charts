@@ -28,7 +28,7 @@ shared services (for example with the loopback-only macOS sandbox below).
 
 ```bash
 set -euo pipefail
-api_sha=fb5d023a28140fde89208c73b1fb558c759d3a5e
+api_sha=5b7a601f620ce8ce471cde43d877931a75f160b3
 mkdir -p "$DOCS_SCRATCH/api" "$DOCS_SCRATCH/home" "$DOCS_SCRATCH/tmp"
 git --no-replace-objects -C "$API_GIT" archive -o "$DOCS_SCRATCH/api.tar" "$api_sha" \
   src scripts/lib package.json package-lock.json tsconfig.json prisma
@@ -54,16 +54,16 @@ loopback node --test scripts/sync-docs.test.mjs
 loopback node contract/fixtures/run.mjs "$OPENAPI_ARTIFACT" node --test contract/public-api.test.mjs
 ```
 
-The harness verifies OpenAPI SHA-256 `e9b3f5e5420f585959bf3a31c98b6330bbfbc643c0ce10fd294081ce59395622`.
+The harness verifies OpenAPI SHA-256 `19c3fd18558aec1ee7e158036a51706df7e1459b1a4dd8e95e8e31c037d18575`.
 For membership only, it supplies the 121 public IDs from `docs/metrics.md` at
 `06054b40901c3454d752cf15b145d78bc6dcae6a`. The pinned backend's catalog and publication gates must
 accept every ID. The real MCP controller/SDK handles `initialize`, `tools/list`, `resources/list`,
 `resources/templates/list`, and `prompts/list` over HTTP. The real `/metrics` controller supplies the
 descriptors and dictionaries, and the generator requires the metrics and MCP chart IDs to agree.
-The harness substitutes only the publication metadata input and the MCP auth/rate perimeter;
-it starts no database or background jobs. It does not confirm current production visibility or
-freshness, and does not publish the entire static registry. The hosted drift check remains separate
-and compares reference contents without the local provenance note.
+The harness substitutes only the publication metadata input and the MCP auth/rate and demand
+recording boundaries; it starts no database or background jobs. It does not confirm current
+production visibility or freshness, and does not publish the entire static registry. The hosted
+drift check remains separate and compares reference contents without the local provenance note.
 
 The data pipeline and the hosted servers are not part of this repository; data questions and
 metric requests go to an issue with the `data` label.

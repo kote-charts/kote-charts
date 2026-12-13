@@ -12,7 +12,7 @@ const { createRequire } = require('node:module');
 const { join, resolve } = require('node:path');
 
 const BASELINE = '06054b40901c3454d752cf15b145d78bc6dcae6a';
-const OPENAPI_HASH = 'e9b3f5e5420f585959bf3a31c98b6330bbfbc643c0ce10fd294081ce59395622';
+const OPENAPI_HASH = '19c3fd18558aec1ee7e158036a51706df7e1459b1a4dd8e95e8e31c037d18575';
 const root = resolve(__dirname, '..');
 
 async function main() {
@@ -42,6 +42,7 @@ async function main() {
   const { resolveBackendChartId } = api('./src/modules/charts/chart-id-aliases');
   const { McpCatalogService } = api('./src/modules/mcp/mcp-catalog.service');
   const { McpController } = api('./src/modules/mcp/mcp.controller');
+  const { McpDemandService } = api('./src/modules/mcp/mcp-demand');
   const { McpPerimeterService } = api('./src/modules/mcp/mcp-perimeter.service');
   const { McpServerFactory } = api('./src/modules/mcp/mcp-server.factory');
   const { McpToolsService } = api('./src/modules/mcp/mcp-tools.service');
@@ -58,6 +59,8 @@ async function main() {
         return 'https://kotecharts.com';
       } } },
       { provide: McpPerimeterService, useValue: { admit: async () => ({}) } },
+      // Discovery needs the controller, not the database-backed demand recorder.
+      { provide: McpDemandService, useValue: { observe: () => {} } },
     ],
   }).compile();
   const app = mod.createNestApplication({ logger: false });

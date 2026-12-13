@@ -449,14 +449,18 @@ export interface components {
                 /** @description Public charts — the same number as GET /api/v1/metrics `total`. */
                 public: number;
                 categories: number;
+                /**
+                 * @deprecated
+                 * @description Legacy counter: public − stale. Not proof of freshness — read freshnessCounts.
+                 */
                 fresh: number;
                 /**
                  * @deprecated
-                 * @description Legacy total: delayed + stale + unknown.
+                 * @description Legacy counter with its pre-v1 meaning: charts Freshness v1 reports delayed or stale, plus charts v1 cannot confirm (unknown) whose last catalog date fails the legacy schedule rule.
                  */
                 stale: number;
                 freshnessCounts: components["schemas"]["FreshnessCounts"];
-                /** @description Charts not confirmed fresh (at most 25 listed). */
+                /** @description Charts counted in the legacy `stale` total (at most 25 listed), each with its Freshness v1 object. */
                 staleCharts: {
                     id: string;
                     lastT?: string | null;

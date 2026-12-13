@@ -47,9 +47,10 @@ const status = {
   freshnessRevision: revision, generatedAt: at, overall: 'degraded',
   components: [{ id: 'dataPipeline', status: 'operational', analysedBlockHeight: 900298, ageMinutes: 45 }],
   charts: {
-    public: 4, categories: 2, fresh: 1, stale: 3,
+    // The unknown chart passes the legacy date rule but remains unknown in v1.
+    public: 4, categories: 2, fresh: 2, stale: 2,
     freshnessCounts: { fresh: 1, delayed: 1, stale: 1, unknown: 1 },
-    staleCharts: [metrics[2], metrics[1], metrics[3]].map(({ id, freshness }) => ({ id, freshness })),
+    staleCharts: [metrics[2], metrics[1]].map(({ id, freshness }) => ({ id, freshness })),
   },
   versions: { api: apiVersion, mcp: version, startedAt: at },
 };
