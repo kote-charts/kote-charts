@@ -8,6 +8,9 @@ data corrections, methodology, incidents — is listed at https://kotecharts.com
 
 - The public status contract checks all four freshness buckets and keeps the legacy counters:
   `fresh` means confirmed fresh, and legacy `stale` includes delayed, stale, and unknown charts.
+- The deprecated per-chart `stale` flag follows the same rule as the legacy counters: the v1 verdict
+  where there is one (`delayed` or `stale`), otherwise the catalog-date check. It is no longer
+  `true` on every chart without a verdict (service change of 2026-12-14; types regenerated).
 - The TypeScript SDK exposes OpenAPI `FreshnessV1` and `FreshnessCounts` types. The Python SDK
   adds read-only `ChartData.freshness`, `freshness_revision`, and `range_last_real_point_at`
   accessors without changing `.raw` or how `latest` selects the newest closed row.

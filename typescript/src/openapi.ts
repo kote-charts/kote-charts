@@ -238,7 +238,7 @@ export interface components {
             rangeLastRealPointAt: string | null;
             /**
              * @deprecated
-             * @description True unless the exact scope is confirmed fresh.
+             * @description Deprecated. True when Freshness v1 reports this scope delayed or stale. While v1 cannot confirm the scope (freshness.state is unknown) it is true only when the last catalog date of the chart fails the legacy schedule check. Not proof of freshness — read `freshness`.
              */
             stale?: boolean;
             /** @description Legacy payload timestamp; not a freshness proof. */
